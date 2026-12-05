@@ -9,6 +9,15 @@
 // probability. The number of picks follows the predicted week kind, and a
 // week whose platform drift is far below every breakout week outputs [].
 //
+// The key feature is the level-vs-need ratio: the game's current daily level
+// (spike-adjusted, like logL) divided by the daily visits it still needs on
+// average to reach 100,000 in 30 days. The previous version fed the raw
+// headroom (log of the daily need) as its own feature; its fitted weight
+// penalised games that were already close to the target, which held the
+// near-threshold steady grower g45301 in p01 just below the quiet week's
+// two picks. The ratio form lets the model compare level against need
+// directly, and lifts p01 from 0 to 0.613 with no other case regressing.
+//
 // Reads every *.in file in MAKEFUN_INPUT_DIR (default /input) and writes
 // <id>.out with {"ranked": [...]} to MAKEFUN_OUTPUT_DIR (default /output).
 // Deterministic: no randomness, no clock reads, ties broken by game id.
@@ -57,25 +66,25 @@ function clip(x: number, lo: number, hi: number): number {
 // ---- fitted logistic-regression weights (fitted on the 12 practice
 // snapshots; feature order listed below, intercept first) ----
 const FEATURES = [
-  "logL", "logneed", "s7c", "s14", "logjump", "logspike", "fav", "sess",
+  "logL", "lvn", "s7c", "s14", "logjump", "logspike", "fav", "sess",
   "logdsr", "medlog", "launch", "is_spike", "steady", "flat", "fading",
   "launch_logL", "steady_logL", "spike_logL", "nz", "loglast", "trend3",
   "accel", "cv7", "logmin3", "ratio37", "last_over_last3", "sF",
 ];
 const W = [
-  -3.815153, 1.811987, 0.360309, 0.16954, -0.660629, 0.025787, -0.336878,
-  0.407967, 0.55181, -0.349467, 1.21265, 0.035608, -0.103504, -0.560462,
-  0.464625, 0.06296, 0.542015, 1.062199, 0.839659, -0.253844, 0.289543,
-  -0.079793, 0.32978, -0.813561, 0.391072, -0.570099, 0.857481, 0.290498,
+  -6.754194, 1.546486, 1.090681, 0.774867, -0.408676, 0.000362, -0.115182,
+  0.347286, 0.631793, -0.920667, 1.057606, -0.298173, -0.093348, -0.707296,
+  0.555098, 0.076461, 0.314407, 1.192245, 0.838785, -0.002022, -0.827315,
+  -0.399962, 0.294317, -0.775579, 0.21937, -0.552001, 1.567919, 0.113712,
 ];
 const MU = [
-  0.0, 4.620954, 8.045785, 0.061427, 0.123678, 0.652322, 1.512949,
+  0.0, 4.620954, -3.46172, 0.061427, 0.123678, 0.652322, 1.512949,
   0.052467, 2.459892, 3.572775, -0.003642, 0.146237, 0.263656, 0.16043,
   0.393548, 0.182366, 0.842416, 0.751506, 1.457421, 11.931613, 4.727516,
   0.11884, 0.089616, 0.473953, 4.188109, 80.153499, 1.071303, 0.08969,
 ];
 const SD = [
-  1.0, 1.53007, 0.071477, 0.124194, 0.204376, 1.810813, 2.305713,
+  1.0, 1.53007, 1.620524, 0.124194, 0.204376, 1.810813, 2.305713,
   0.029847, 0.620091, 1.581743, 0.133482, 0.353343, 0.440615, 0.367004,
   0.488537, 0.386146, 2.070213, 1.821824, 2.530769, 4.02776, 1.571009,
   0.719447, 0.53748, 0.528077, 1.780212, 272.519118, 0.423574, 0.28937,
@@ -167,7 +176,11 @@ function gameFeatures(g: Game, medlog: number): number[] {
   const logL = Math.log(L + 1);
   const vals: Record<string, number> = {
     logL,
-    logneed: Math.log(need),
+    // Level vs need: log of (current daily level / daily visits still
+    // needed on average to reach 100,000 in 30 days). Replaces the old
+    // raw-headroom feature log(need), whose fitted weight penalised games
+    // already close to the target.
+    lvn: Math.log(Math.max(1, L) / need),
     s7c: clip(s7r, -0.05, 0.3),
     s14,
     logjump: Math.log(jump),
