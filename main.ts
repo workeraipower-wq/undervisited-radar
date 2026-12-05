@@ -64,7 +64,13 @@ function clip(x: number, lo: number, hi: number): number {
 }
 
 // ---- fitted logistic-regression weights (fitted on the 12 practice
-// snapshots; feature order listed below, intercept first) ----
+// snapshots; feature order listed below, intercept first).
+// Refit at L2 λ=0.75 (converged, 20,000 iterations): dev stays 100/100 and
+// leave-one-snapshot-out stays 96/96, identical per-case DCG to the λ=0.8
+// fit; the slightly weaker shrinkage keeps the level-vs-need and
+// steady-growth coefficients a touch larger. λ=0.85/0.9 and two extra
+// launch-decay features were tried and did not improve LOO (the decay
+// features dropped LOO to 80), so they were not adopted. ----
 const FEATURES = [
   "logL", "lvn", "s7c", "s14", "logjump", "logspike", "fav", "sess",
   "logdsr", "medlog", "launch", "is_spike", "steady", "flat", "fading",
@@ -72,10 +78,10 @@ const FEATURES = [
   "accel", "cv7", "logmin3", "ratio37", "last_over_last3", "sF",
 ];
 const W = [
-  -6.754194, 1.546486, 1.090681, 0.774867, -0.408676, 0.000362, -0.115182,
-  0.347286, 0.631793, -0.920667, 1.057606, -0.298173, -0.093348, -0.707296,
-  0.555098, 0.076461, 0.314407, 1.192245, 0.838785, -0.002022, -0.827315,
-  -0.399962, 0.294317, -0.775579, 0.21937, -0.552001, 1.567919, 0.113712,
+  -6.76427, 1.569534, 1.100362, 0.782689, -0.410179, 0.001343, -0.113376,
+  0.347369, 0.635294, -0.928491, 1.059995, -0.313093, -0.102061, -0.732114,
+  0.571517, 0.089219, 0.321989, 1.220031, 0.859432, 0.000962, -0.866902,
+  -0.420336, 0.307266, -0.785821, 0.217523, -0.557338, 1.603289, 0.120371,
 ];
 const MU = [
   0.0, 4.620954, -3.46172, 0.061427, 0.123678, 0.652322, 1.512949,

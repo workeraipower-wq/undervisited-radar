@@ -7,7 +7,8 @@ likely to pass 100,000 visits within 30 days after the snapshot.
 
 ## Approach
 
-A logistic-regression forecaster fitted on the 12 public practice snapshots.
+A 27-feature logistic-regression forecaster fitted on the 12 public
+practice snapshots (L2 λ=0.75, converged refit, 20,000 iterations).
 For each eligible game it scores a breakout probability from its
 daily-visits shape:
 
@@ -37,14 +38,25 @@ breakout week in the practice data outputs an empty list.
 
 100 / 100 — ex1 and all 12 practice snapshots pass (the level-vs-need
 change lifts p01, the only failure of the previous 92-point version, from
-0 to 0.613). Leave-one-snapshot-out estimate: 96 / 96. Runtime
-~0.15–0.19 s per case, deterministic.
+0 to 0.613). Leave-one-snapshot-out estimate: 96 / 96. Per-case DCG:
+ex1 1.000, p01 0.613, p02 0.613, p03 0.469, p04 0.494, p05 0.645,
+p06 0.510, p07 0.464, p08 0.845, p09 0.568, p10–p12 1.000. Runtime
+~19 ms per case measured directly (0.25 s for all 13 practice cases
+including Node startup), deterministic — the same inputs always produce
+the same outputs.
 
 ## What did not help
 
-- Launch decay-shape features (day-to-day ratios of a launch's first days):
-  they raised the dev DCG slightly but dropped the leave-one-out estimate,
-  so they were left out.
+- L2 λ sweep (0.75 / 0.85 / 0.9, converged refits): all keep dev 100/100
+  and LOO 96/96 with identical per-case DCG. λ=0.75 was adopted as the
+  final refit; it swaps only the last two (non-breakout) picks in p07.
+- Launch decay-shape features (launch trend over the last 3 days, launch
+  age): they raised the dev DCG slightly (p07 0.464 → 0.557) but dropped
+  the leave-one-out estimate to 80/96 (p01 and p06 fail held out), so they
+  were left out.
+- A quiet-week tie-break (near-tied 2nd/3rd picks ordered by level-vs-need
+  instead of raw probability): it never fires on the practice set, so it
+  was left out.
 - Finer daily-shape features (last-3 vs last-7 level, 3-day slope splits):
   they raised total DCG but broke p01 in-sample, so they were left out.
 - Quiet-week pick-count changes: k=2 stays the global optimum (k=4 fixes
